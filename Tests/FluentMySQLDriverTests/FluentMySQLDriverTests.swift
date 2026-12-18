@@ -3,7 +3,7 @@ import FluentSQL
 import Logging
 import MySQLKit
 import MySQLNIO
-import NIO
+import NIOCore
 import NIOSSL
 import SQLKit
 import Testing
@@ -45,6 +45,7 @@ struct FluentMySQLDriverTests {
     @Test func transaction() throws { let dbs = try self.setup(); defer { dbs.shutdown() }; try FluentBenchmarker(databases: dbs).testTransaction() }
     @Test func unique() throws { let dbs = try self.setup(); defer { dbs.shutdown() }; try FluentBenchmarker(databases: dbs).testUnique() }
 
+    #if swift(>=6.4)
     @Test
     func databaseError() async throws {
         let dbs = try self.setup(); defer { await dbs.shutdownAsync() }; let db = dbs.database(logger: .init(label: ""), on: self.eventLoopGroup.any())!
@@ -75,7 +76,9 @@ struct FluentMySQLDriverTests {
         #expect(!((error3 as? any DatabaseError)?.isConstraintFailure ?? true))
         #expect(((error3 as? any DatabaseError)?.isConnectionClosed ?? false))
     }
+    #endif
 
+    #if swift(>=6.4)
     @Test
     func clarityModel() async throws {
         final class Clarity: Model, @unchecked Sendable {
@@ -178,7 +181,9 @@ struct FluentMySQLDriverTests {
         }
         try await CreateClarity().revert(on: db)
     }
+    #endif
 
+    #if swift(>=6.4)
     @Test
     func boolFilter() async throws {
         final class Clarity: Model, @unchecked Sendable {
@@ -230,7 +235,9 @@ struct FluentMySQLDriverTests {
         }
         try await CreateClarity().revert(on: db)
     }
+    #endif
 
+    #if swift(>=6.4)
     @Test
     func dateDecoding() async throws {
         final class Clarity: Model, @unchecked Sendable {
@@ -289,7 +296,9 @@ struct FluentMySQLDriverTests {
         }
         try await CreateClarity().revert(on: db)
     }
+    #endif
 
+    #if swift(>=6.4)
     @Test
     func char36UUID() async throws {
         final class Foo: Model, @unchecked Sendable {
@@ -335,7 +344,9 @@ struct FluentMySQLDriverTests {
         }
         try await db.schema("foos").delete()
     }
+    #endif
 
+    #if swift(>=6.4)
     @Test
     func bindingEncodeFailures() async throws {
         struct FailingDataType: Codable, MySQLDataConvertible, Equatable {
@@ -356,7 +367,9 @@ struct FluentMySQLDriverTests {
         await #expect(throws: EncodingError.self) { try await M().create(on: db) }
         await #expect(throws: EncodingError.self) { try await db.schema("s").field("f", .custom(SQLBind(FailingDataType()))).create() }
     }
+    #endif
 
+    #if swift(>=6.4)
     @Test
     func miscSQLDatabaseSupport() async throws {
         let dbs = try self.setup(); defer { await dbs.shutdownAsync() }; let db = dbs.database(logger: .init(label: ""), on: self.eventLoopGroup.any())!
@@ -377,6 +390,7 @@ struct FluentMySQLDriverTests {
         #expect(try await (db as? any SQLDatabase)?.select().column("id").from(M.schema).first(decodingFluent: M.self)?.k == nil)
         try await (db as? any SQLDatabase)?.drop(table: M.schema).run()
     }
+    #endif
 
     @Test
     func lastInsertRow() throws {
@@ -390,6 +404,7 @@ struct FluentMySQLDriverTests {
         #expect(throws: DecodingError.self) { try row.decode(.id, as: Int.self) }
     }
 
+    #if swift(>=6.4)
     @Test
     func neverInvokedDatabaseOutputCodePath() async throws {
         final class M: Model, @unchecked Sendable {
@@ -413,6 +428,7 @@ struct FluentMySQLDriverTests {
         }
         try await db.schema(M.schema).delete()
     }
+    #endif
 
     @Test
     func miscConfigMethods() throws {
@@ -425,12 +441,14 @@ struct FluentMySQLDriverTests {
         #expect(DatabaseID.mysql.string == "mysql")
     }
 
+    #if swift(>=6.4)
     @Test
     func nestedTransaction() async throws {
         let dbs = try self.setup(); defer { await dbs.shutdownAsync() }; let db = dbs.database(logger: .init(label: ""), on: self.eventLoopGroup.any())!
 
         #expect(try await db.transaction { try await ($0 as! FluentMySQLDatabase).transaction { _ in 1 } } == 1)
     }
+    #endif
 
     @Test
     func testCoverageOfConfigMethods() throws {
