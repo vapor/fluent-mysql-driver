@@ -26,10 +26,10 @@ jobs:
   api-breakage:
     if: ${{ github.event_name == 'pull_request' && !(github.event.pull_request.draft || false) }}
     runs-on: ubuntu-latest
-    container: swift:noble
+    container: swift:resolute
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with: { 'fetch-depth': 0 }
       - name: API breaking changes
         run: |
@@ -42,17 +42,16 @@ jobs:
       fail-fast: false
       matrix:
         dbimage:
-          - mysql:5.7
-          - mysql:8.3
-          - mysql:9.4
-          - mariadb:10.6
-          - mariadb:12
-          - percona:8.0
+          - mysql:8.0
+          - mysql:26
+          - mariadb:10.11
+          - mariadb:13
+          - percona:8
+          - percona:9
         runner:
-          # List is deliberately incomplete; we want to avoid running 50 jobs on every commit
-          - swift:5.10-jammy
-          - swift:6.0-noble
-          - swift:6.1-noble
+          - swift:6.2-noble
+          - swift:6.3-noble
+          - swift:6.4-resolute
     container: ${{ matrix.runner }}
     runs-on: ubuntu-latest
     services:
@@ -74,11 +73,11 @@ jobs:
       - name: Ensure curl is available
         run: apt-get update -y && apt-get install -y curl
       - name: Check out package
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Run local tests with coverage
         run: swift test --enable-code-coverage
       - name: Submit coverage report to Codecov.io
-        uses: vapor/swift-codecov-action@v0.3
+        uses: vapor/swift-codecov-action@c93caea6600dbe3af0266a8ef6ee195c00181f04 # v0.3.7
         with:
           codecov_token: ${{ secrets.CODECOV_TOKEN }}
 
@@ -88,12 +87,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - macos-version: macos-15
+          - macos-version: macos-26
+            xcode-version: latest-stable
+          - macos-version: xcode-27
             xcode-version: latest-stable
     runs-on: ${{ matrix.macos-version }}
     steps:
       - name: Select latest available Xcode
-        uses: maxim-lobanov/setup-xcode@v1
+        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
           xcode-version: ${{ matrix.xcode-version }}
       - name: Install MySQL server from Homebrew
@@ -111,11 +112,22 @@ jobs:
               CREATE DATABASE test_database_b; GRANT ALL PRIVILEGES ON test_database_b.* TO test_username@localhost;
           SQL
       - name: Check out code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Run tests
-        run: swift test
+        run: swift test --enable-code-coverage
         env: 
           MYSQL_HOSTNAME_A: '127.0.0.1'
           MYSQL_HOSTNAME_B: '127.0.0.1'
           MYSQL_DATABASE_A: test_database_a
           MYSQL_DATABASE_B: test_database_b
+      - name: Submit coverage report to Codecov.io
+        uses: vapor/swift-codecov-action@c93caea6600dbe3af0266a8ef6ee195c00181f04 # v0.3.7
+        with:
+          codecov_token: ${{ secrets.CODECOV_TOKEN }}
+
+  submit-dependencies:
+    permissions:
+      contents: write
+    if: ${{ github.event_name == 'push' }}
+    uses: vapor/ci/.github/workflows/submit-deps.yml@main
+    secrets: inherit

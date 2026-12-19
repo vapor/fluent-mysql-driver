@@ -7,7 +7,7 @@ import MySQLKit
 /// conformances.
 struct FluentMySQLDatabase: Database, SQLDatabase, MySQLDatabase {
     /// The underlying database connection.
-    let database: any MySQLDatabase
+    nonisolated(unsafe) let database: any MySQLDatabase
 
     /// A `MySQLDataEncoder` used to translate bound query parameters into `MySQLData` values.
     let encoder: MySQLDataEncoder

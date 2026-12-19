@@ -139,6 +139,54 @@ extension DatabaseConfigurationFactory {
             password: password,
             database: database,
             tlsConfiguration: tlsConfiguration,
+            enforceTLS: false,
+            maxConnectionsPerEventLoop: maxConnectionsPerEventLoop,
+            connectionPoolTimeout: connectionPoolTimeout,
+            pruneInterval: nil,
+            encoder: encoder,
+            decoder: decoder,
+            sqlLogLevel: sqlLogLevel
+        )
+    }
+
+    /// Create a database configuration factory for connecting to a server with a hostname and optional port.
+    ///
+    /// - Parameters:
+    ///   - hostname: The hostname to connect to.
+    ///   - port: A TCP port number to connect on. Defaults to the IANA-assigned MySQL port number (3306).
+    ///   - username: The username to use for the connection.
+    ///   - password: The password (empty string for none) to use for the connection.
+    ///   - database: The default database for the connection, if any.
+    ///   - tlsConfiguration: An optional `TLSConfiguration` specifying encryption for the connection.
+    ///   - enforceTLS: If `true` and `tlsConfiguration` is not `nil`, TLS is enforced on the connection.
+    ///   - maxConnectionsPerEventLoop: The maximum number of database connections to add to each event loop's pool.
+    ///   - connectionPoolTimeout: The timeout for queries on the connection pool's wait list.
+    ///   - encoder: A `MySQLDataEncoder` used to translate bound query parameters into `MySQLData` values.
+    ///   - decoder: A `MySQLDataDecoder` used to translate `MySQLData` values into output values in `SQLRow`s.
+    ///   - sqlLogLevel: The log level to use for logging serialized queries issued to databases using this configuration.
+    /// - Returns: An appropriate configuration factory.
+    public static func mysql(
+        hostname: String,
+        port: Int = 3306,
+        username: String,
+        password: String,
+        database: String? = nil,
+        tlsConfiguration: TLSConfiguration? = .makeClientConfiguration(),
+        enforceTLS: Bool,
+        maxConnectionsPerEventLoop: Int = 1,
+        connectionPoolTimeout: NIO.TimeAmount = .seconds(10),
+        encoder: MySQLDataEncoder = .init(),
+        decoder: MySQLDataDecoder = .init(),
+        sqlLogLevel: Logger.Level? = .debug
+    ) -> Self {
+        .mysql(
+            hostname: hostname,
+            port: port,
+            username: username,
+            password: password,
+            database: database,
+            tlsConfiguration: tlsConfiguration,
+            enforceTLS: enforceTLS,
             maxConnectionsPerEventLoop: maxConnectionsPerEventLoop,
             connectionPoolTimeout: connectionPoolTimeout,
             pruneInterval: nil,
@@ -348,7 +396,64 @@ extension DatabaseConfigurationFactory {
                 username: username,
                 password: password,
                 database: database,
-                tlsConfiguration: tlsConfiguration
+                tlsConfiguration: tlsConfiguration,
+                enforceTLS: false
+            ),
+            maxConnectionsPerEventLoop: maxConnectionsPerEventLoop,
+            connectionPoolTimeout: connectionPoolTimeout,
+            pruneInterval: pruneInterval,
+            maxIdleTimeBeforePruning: maxIdleTimeBeforePruning,
+            encoder: encoder,
+            decoder: decoder,
+            sqlLogLevel: sqlLogLevel
+        )
+    }
+
+    /// Create a database configuration factory for connecting to a server with a hostname and optional port.
+    ///
+    /// - Parameters:
+    ///   - hostname: The hostname to connect to.
+    ///   - port: A TCP port number to connect on. Defaults to the IANA-assigned MySQL port number (3306).
+    ///   - username: The username to use for the connection.
+    ///   - password: The password (empty string for none) to use for the connection.
+    ///   - database: The default database for the connection, if any.
+    ///   - tlsConfiguration: An optional `TLSConfiguration` specifying encryption for the connection.
+    ///   - enforceTLS: If `true` and `tlsConfiguration` is not `nil`, TLS is enforced on the connection.
+    ///   - maxConnectionsPerEventLoop: The maximum number of database connections to add to each event loop's pool.
+    ///   - connectionPoolTimeout: The timeout for queries on the connection pool's wait list.
+    ///   - pruneInterval: How often to check for and prune idle database connections. If `nil` (the default),
+    ///     no pruning is performed.
+    ///   - maxIdleTimeBeforePruning: How long a connection may remain idle before being pruned, if pruning is enabled.
+    ///     Defaults to 2 minutes. Ignored if `pruneInterval` is `nil`.
+    ///   - encoder: A `MySQLDataEncoder` used to translate bound query parameters into `MySQLData` values.
+    ///   - decoder: A `MySQLDataDecoder` used to translate `MySQLData` values into output values in `SQLRow`s.
+    ///   - sqlLogLevel: The log level to use for logging serialized queries issued to databases using this configuration.
+    /// - Returns: An appropriate configuration factory.
+    public static func mysql(
+        hostname: String,
+        port: Int = 3306,
+        username: String,
+        password: String,
+        database: String? = nil,
+        tlsConfiguration: TLSConfiguration? = .makeClientConfiguration(),
+        enforceTLS: Bool,
+        maxConnectionsPerEventLoop: Int = 1,
+        connectionPoolTimeout: NIO.TimeAmount = .seconds(10),
+        pruneInterval: TimeAmount?,
+        maxIdleTimeBeforePruning: TimeAmount = .seconds(120),
+        encoder: MySQLDataEncoder = .init(),
+        decoder: MySQLDataDecoder = .init(),
+        sqlLogLevel: Logger.Level? = .debug
+    ) -> Self {
+        .mysql(
+            configuration: .init(
+                hostname: hostname,
+                port: port,
+                username: username,
+                password: password,
+                database: database,
+                tlsConfiguration: tlsConfiguration,
+                enforceTLS: enforceTLS
             ),
             maxConnectionsPerEventLoop: maxConnectionsPerEventLoop,
             connectionPoolTimeout: connectionPoolTimeout,
